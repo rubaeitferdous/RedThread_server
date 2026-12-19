@@ -34,6 +34,19 @@ export async function findRecentOwnRequests(email: string, limit = 3) {
   return requests.find({ requesterEmail: email.toLowerCase() }).sort({ createdAt: -1 }).limit(limit).toArray();
 }
 
+export async function findAllRequests(status?: string, page = 1, limit = 10) {
+  const requests = await donationRequestsCollection();
+  const filter: Record<string, unknown> = {};
+  if (status) filter.donationStatus = status;
+  const safeLimit = Math.min(Math.max(limit, 1), 50);
+  const safePage = Math.max(page, 1);
+  const [items, total] = await Promise.all([
+    requests.find(filter).sort({ createdAt: -1 }).skip((safePage - 1) * safeLimit).limit(safeLimit).toArray(),
+    requests.countDocuments(filter),
+  ]);
+  return { items, total, page: safePage, limit: safeLimit, pages: Math.max(1, Math.ceil(total / safeLimit)) };
+}
+
 export async function findPublicPendingRequests() {
   const requests = await donationRequestsCollection();
   return requests.find({ donationStatus: "pending" }).sort({ createdAt: -1 }).toArray();
@@ -60,14 +73,14 @@ export async function deleteOwnedRequest(id: string, email: string, admin: boole
   return (await requests.deleteOne(filter)).deletedCount === 1;
 }
 
-export async function updateRequestStatus(id: string, email: string, status: DonationStatus, admin: boolean) {
+export async function updateRequestStatus(id: string, email: string, status: DonationStatus, role: "donor" | "volunteer" | "admin") {
   if (!ObjectId.isValid(id)) return null;
   const requests = await donationRequestsCollection();
   const filter: Record<string, unknown> = { _id: new ObjectId(id) };
-  if (!admin) filter.requesterEmail = email.toLowerCase();
+  if (role === "donor") filter.requesterEmail = email.toLowerCase();
   const request = await requests.findOne(filter);
   if (!request) return null;
-  if (!admin && !(request.donationStatus === "inprogress" && (status === "done" || status === "canceled"))) return null;
+  if (role === "donor" && !(request.donationStatus === "inprogress" && (status === "done" || status === "canceled"))) return null;
   return requests.findOneAndUpdate(filter, { $set: { donationStatus: status } }, { returnDocument: "after" });
 }
 

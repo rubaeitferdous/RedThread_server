@@ -69,3 +69,36 @@ export async function updateOwnProfile(
     },
   );
 }
+
+export async function findUsers(status?: "active" | "blocked", page = 1, limit = 10) {
+  const users = await usersCollection();
+  const filter: Record<string, unknown> = {};
+  if (status) filter.status = status;
+  const safeLimit = Math.min(Math.max(limit, 1), 50);
+  const safePage = Math.max(page, 1);
+  const [items, total] = await Promise.all([
+    users.find(filter).sort({ createdAt: -1 }).skip((safePage - 1) * safeLimit).limit(safeLimit).toArray(),
+    users.countDocuments(filter),
+  ]);
+  return { items, total, page: safePage, limit: safeLimit, pages: Math.max(1, Math.ceil(total / safeLimit)) };
+}
+
+export async function updateUserStatus(id: string, status: "active" | "blocked") {
+  const { ObjectId } = await import("mongodb");
+  if (!ObjectId.isValid(id)) return null;
+  return (await usersCollection()).findOneAndUpdate(
+    { _id: new ObjectId(id) },
+    { $set: { status } },
+    { returnDocument: "after" },
+  );
+}
+
+export async function updateUserRole(id: string, role: "donor" | "volunteer" | "admin") {
+  const { ObjectId } = await import("mongodb");
+  if (!ObjectId.isValid(id)) return null;
+  return (await usersCollection()).findOneAndUpdate(
+    { _id: new ObjectId(id) },
+    { $set: { role } },
+    { returnDocument: "after" },
+  );
+}

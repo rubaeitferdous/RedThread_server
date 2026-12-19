@@ -1,6 +1,14 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { findOwnProfile, findUserRole, saveRegisteredUser, updateOwnProfile } from "./user.service.js";
+import {
+  findOwnProfile,
+  findUserRole,
+  findUsers,
+  saveRegisteredUser,
+  updateOwnProfile,
+  updateUserRole,
+  updateUserStatus,
+} from "./user.service.js";
 
 const profileSchema = z.object({
   email: z.string().email().max(254),
@@ -86,7 +94,6 @@ export async function updateProfile(request: Request, response: Response): Promi
     response.status(403).json({ message: "You can only update your own profile" });
     return;
   }
-
   const parsed = profileUpdateSchema.safeParse(request.body);
   if (!parsed.success) {
     response.status(400).json({ message: "Invalid profile", issues: parsed.error.flatten().fieldErrors });
@@ -103,6 +110,63 @@ export async function updateProfile(request: Request, response: Response): Promi
   } catch (error) {
     response.status(500).json({ message: "Could not update the user profile" });
     console.error("User profile update failed", error);
+  }
+}
+
+export async function getAllUsers(request: Request, response: Response): Promise<void> {
+  const status = typeof request.query.status === "string" && ["active", "blocked"].includes(request.query.status)
+    ? request.query.status as "active" | "blocked"
+    : undefined;
+  const page = Number.parseInt(typeof request.query.page === "string" ? request.query.page : "1", 10);
+  const limit = Number.parseInt(typeof request.query.limit === "string" ? request.query.limit : "10", 10);
+  try {
+    response.json(await findUsers(status, page, limit));
+  } catch (error) {
+    response.status(500).json({ message: "Could not load users" });
+  }
+}
+
+export async function setUserStatus(request: Request, response: Response): Promise<void> {
+  if (typeof request.params.id !== "string") {
+    response.status(400).json({ message: "Invalid user ID" });
+    return;
+  }
+  const parsed = z.object({ status: z.enum(["active", "blocked"]) }).safeParse(request.body);
+  if (!parsed.success) {
+    response.status(400).json({ message: "Invalid user status" });
+    return;
+  }
+  try {
+    const user = await updateUserStatus(request.params.id, parsed.data.status);
+    if (!user) {
+      response.status(404).json({ message: "User not found" });
+      return;
+    }
+    response.json(user);
+  } catch (error) {
+    response.status(500).json({ message: "Could not update user status" });
+  }
+}
+
+export async function setUserRole(request: Request, response: Response): Promise<void> {
+  if (typeof request.params.id !== "string") {
+    response.status(400).json({ message: "Invalid user ID" });
+    return;
+  }
+  const parsed = z.object({ role: z.enum(["donor", "volunteer", "admin"]) }).safeParse(request.body);
+  if (!parsed.success) {
+    response.status(400).json({ message: "Invalid user role" });
+    return;
+  }
+  try {
+    const user = await updateUserRole(request.params.id, parsed.data.role);
+    if (!user) {
+      response.status(404).json({ message: "User not found" });
+      return;
+    }
+    response.json(user);
+  } catch (error) {
+    response.status(500).json({ message: "Could not update user role" });
   }
 }
 

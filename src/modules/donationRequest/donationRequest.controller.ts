@@ -5,6 +5,7 @@ import {
   createDonationRequest,
   deleteOwnedRequest,
   donateToRequest,
+  findAllRequests,
   findOwnRequests,
   findPublicPendingRequests,
   findRecentOwnRequests,
@@ -97,6 +98,19 @@ export async function getMyRequests(request: Request, response: Response): Promi
   }
 }
 
+export async function getAllRequests(request: Request, response: Response): Promise<void> {
+  const status = typeof request.query.status === "string" && ["pending", "inprogress", "done", "canceled"].includes(request.query.status)
+    ? request.query.status
+    : undefined;
+  const page = Number.parseInt(typeof request.query.page === "string" ? request.query.page : "1", 10);
+  const limit = Number.parseInt(typeof request.query.limit === "string" ? request.query.limit : "10", 10);
+  try {
+    response.json(await findAllRequests(status, page, limit));
+  } catch (error) {
+    response.status(500).json({ message: "Could not load all donation requests" });
+  }
+}
+
 export async function getRequest(request: Request, response: Response): Promise<void> {
   if (!request.auth) {
     response.status(401).json({ message: "Authentication required" });
@@ -181,8 +195,12 @@ export async function changeRequestStatus(request: Request, response: Response):
     return;
   }
   try {
-    const admin = await isAdmin(request.auth.email);
-    const result = await updateRequestStatus(request.params.id, request.auth.email, parsed.data.donationStatus, admin);
+    const user = await (await usersCollection()).findOne({ email: request.auth.email }, { projection: { role: 1 } });
+    if (!user) {
+      response.status(403).json({ message: "User profile is not registered" });
+      return;
+    }
+    const result = await updateRequestStatus(request.params.id, request.auth.email, parsed.data.donationStatus, user.role);
     if (!result) {
       response.status(409).json({ message: "Status change is not allowed" });
       return;
