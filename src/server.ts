@@ -1,20 +1,17 @@
 import "dotenv/config";
-import { MongoClient } from "mongodb";
+import { getDatabase } from "./config/db.js";
+import { env } from "./config/env.js";
+import { ensureDonationRequestIndexes } from "./modules/donationRequest/donationRequest.service.js";
+import { ensureFundingIndexes } from "./modules/funding/funding.service.js";
+import { ensureUserIndexes } from "./modules/user/user.service.js";
 import app from "./app.js";
 
-const port = Number(process.env.PORT ?? 4000);
-
 async function start() {
-  const uri = process.env.MONGODB_URI;
-  if (uri) {
-    const client = new MongoClient(uri);
-    await client.connect();
-    console.log("Connected to MongoDB");
-  } else {
-    console.warn("MONGODB_URI is not set; starting without a database connection");
-  }
+  await getDatabase();
+  await Promise.all([ensureUserIndexes(), ensureDonationRequestIndexes(), ensureFundingIndexes()]);
+  console.log("Connected to MongoDB and ensured collection indexes");
 
-  app.listen(port, () => console.log(`Red Thread API listening on port ${port}`));
+  app.listen(env.port, () => console.log(`Red Thread API listening on port ${env.port}`));
 }
 
 start().catch((error: unknown) => {

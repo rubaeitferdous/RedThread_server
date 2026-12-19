@@ -1,0 +1,26 @@
+import type { Collection } from "mongodb";
+import { getDatabase } from "../../config/db.js";
+
+export type DonationStatus = "pending" | "inprogress" | "done" | "canceled";
+
+export interface DonationRequest {
+  requesterName: string;
+  requesterEmail: string;
+  recipientName: string;
+  recipientDistrict: string;
+  recipientUpazila: string;
+  hospitalName: string;
+  fullAddress: string;
+  bloodGroup: "A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-";
+  donationDate: string;
+  donationTime: string;
+  requestMessage: string;
+  donationStatus: DonationStatus;
+  donorName?: string;
+  donorEmail?: string;
+  createdAt: Date;
+}
+
+export async function donationRequestsCollection(): Promise<Collection<DonationRequest>> {
+  return (await getDatabase()).collection<DonationRequest>("donationRequests");
+}
