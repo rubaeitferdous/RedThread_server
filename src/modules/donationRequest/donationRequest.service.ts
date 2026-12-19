@@ -34,6 +34,11 @@ export async function findRecentOwnRequests(email: string, limit = 3) {
   return requests.find({ requesterEmail: email.toLowerCase() }).sort({ createdAt: -1 }).limit(limit).toArray();
 }
 
+export async function findPublicPendingRequests() {
+  const requests = await donationRequestsCollection();
+  return requests.find({ donationStatus: "pending" }).sort({ createdAt: -1 }).toArray();
+}
+
 export async function findRequestById(id: string) {
   if (!ObjectId.isValid(id)) return null;
   return (await donationRequestsCollection()).findOne({ _id: new ObjectId(id) });
@@ -64,4 +69,15 @@ export async function updateRequestStatus(id: string, email: string, status: Don
   if (!request) return null;
   if (!admin && !(request.donationStatus === "inprogress" && (status === "done" || status === "canceled"))) return null;
   return requests.findOneAndUpdate(filter, { $set: { donationStatus: status } }, { returnDocument: "after" });
+}
+
+export async function donateToRequest(id: string, donorName: string, donorEmail: string) {
+  if (!ObjectId.isValid(id)) return null;
+  const requests = await donationRequestsCollection();
+  const result = await requests.findOneAndUpdate(
+    { _id: new ObjectId(id), donationStatus: "pending" },
+    { $set: { donationStatus: "inprogress", donorName, donorEmail: donorEmail.toLowerCase() } },
+    { returnDocument: "after" },
+  );
+  return result;
 }

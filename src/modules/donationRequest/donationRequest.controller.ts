@@ -4,7 +4,9 @@ import { usersCollection } from "../user/user.model.js";
 import {
   createDonationRequest,
   deleteOwnedRequest,
+  donateToRequest,
   findOwnRequests,
+  findPublicPendingRequests,
   findRecentOwnRequests,
   findRequestById,
   updateOwnedRequest,
@@ -70,6 +72,14 @@ export async function getRecentRequests(request: Request, response: Response): P
   }
 }
 
+export async function getPublicRequests(_request: Request, response: Response): Promise<void> {
+  try {
+    response.json(await findPublicPendingRequests());
+  } catch (error) {
+    response.status(500).json({ message: "Could not load public donation requests" });
+  }
+}
+
 export async function getMyRequests(request: Request, response: Response): Promise<void> {
   if (!request.auth) {
     response.status(401).json({ message: "Authentication required" });
@@ -100,10 +110,6 @@ export async function getRequest(request: Request, response: Response): Promise<
     const result = await findRequestById(request.params.id);
     if (!result) {
       response.status(404).json({ message: "Donation request not found" });
-      return;
-    }
-    if (result.requesterEmail !== request.auth.email && !(await isAdmin(request.auth.email))) {
-      response.status(403).json({ message: "You can only view your own donation requests" });
       return;
     }
     response.json(result);
@@ -184,6 +190,39 @@ export async function changeRequestStatus(request: Request, response: Response):
     response.json(result);
   } catch (error) {
     response.status(500).json({ message: "Could not update the donation status" });
+  }
+}
+
+export async function donateRequest(request: Request, response: Response): Promise<void> {
+  if (!request.auth) {
+    response.status(401).json({ message: "Authentication required" });
+    return;
+  }
+  if (typeof request.params.id !== "string") {
+    response.status(400).json({ message: "Invalid donation request ID" });
+    return;
+  }
+  try {
+    const donor = await (await usersCollection()).findOne(
+      { email: request.auth.email },
+      { projection: { name: 1, email: 1, status: 1 } },
+    );
+    if (!donor) {
+      response.status(403).json({ message: "User profile is not registered" });
+      return;
+    }
+    if (donor.status !== "active") {
+      response.status(403).json({ message: "Blocked accounts cannot donate" });
+      return;
+    }
+    const result = await donateToRequest(request.params.id, donor.name, donor.email);
+    if (!result) {
+      response.status(409).json({ message: "Donation request is no longer pending" });
+      return;
+    }
+    response.json(result);
+  } catch (error) {
+    response.status(500).json({ message: "Could not confirm the donation" });
   }
 }
 
