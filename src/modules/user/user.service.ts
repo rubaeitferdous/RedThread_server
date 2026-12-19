@@ -102,3 +102,25 @@ export async function updateUserRole(id: string, role: "donor" | "volunteer" | "
     { returnDocument: "after" },
   );
 }
+
+export async function searchActiveDonors(bloodGroup?: string, district?: string, upazila?: string) {
+  const users = await usersCollection();
+  const filter: Record<string, unknown> = {
+    role: "donor",
+    status: "active",
+  };
+  if (bloodGroup) filter.bloodGroup = bloodGroup;
+  if (district) filter.district = district;
+  if (upazila) filter.upazila = upazila;
+
+  return users.find(filter, {
+    projection: {
+      name: 1,
+      email: 1,
+      avatar: 1,
+      bloodGroup: 1,
+      district: 1,
+      upazila: 1,
+    },
+  }).sort({ name: 1 }).limit(100).toArray();
+}

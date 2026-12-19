@@ -8,6 +8,7 @@ import {
   updateOwnProfile,
   updateUserRole,
   updateUserStatus,
+  searchActiveDonors,
 } from "./user.service.js";
 
 const profileSchema = z.object({
@@ -167,6 +168,23 @@ export async function setUserRole(request: Request, response: Response): Promise
     response.json(user);
   } catch (error) {
     response.status(500).json({ message: "Could not update user role" });
+  }
+}
+
+export async function searchDonors(request: Request, response: Response): Promise<void> {
+  const bloodGroup = typeof request.query.bloodGroup === "string" ? request.query.bloodGroup : undefined;
+  const district = typeof request.query.district === "string" ? request.query.district : undefined;
+  const upazila = typeof request.query.upazila === "string" ? request.query.upazila : undefined;
+
+  if (bloodGroup && !["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].includes(bloodGroup)) {
+    response.status(400).json({ message: "Invalid blood group" });
+    return;
+  }
+
+  try {
+    response.json(await searchActiveDonors(bloodGroup, district, upazila));
+  } catch (error) {
+    response.status(500).json({ message: "Could not search donors" });
   }
 }
 
