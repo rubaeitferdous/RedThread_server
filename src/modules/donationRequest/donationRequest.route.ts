@@ -1,7 +1,24 @@
 import { Router } from "express";
-import { donationRequestModuleNotReady } from "./donationRequest.controller.js";
+import {
+  changeRequestStatus,
+  createRequest,
+  deleteRequest,
+  getMyRequests,
+  getRecentRequests,
+  getRequest,
+  updateRequest,
+} from "./donationRequest.controller.js";
+import { verifyActive } from "../../middleware/verifyActive.js";
+import { verifyJWT } from "../../middleware/verifyJWT.js";
+import { verifyRole } from "../../middleware/verifyRole.js";
 
 const router = Router();
-router.use(donationRequestModuleNotReady);
+router.post("/", verifyJWT, verifyActive, verifyRole("donor", "admin"), createRequest);
+router.get("/recent", verifyJWT, verifyRole("donor", "admin"), getRecentRequests);
+router.get("/my", verifyJWT, verifyRole("donor", "admin"), getMyRequests);
+router.get("/:id", verifyJWT, getRequest);
+router.patch("/:id/status", verifyJWT, verifyRole("donor", "admin"), changeRequestStatus);
+router.patch("/:id", verifyJWT, verifyRole("donor", "admin"), updateRequest);
+router.delete("/:id", verifyJWT, verifyRole("donor", "admin"), deleteRequest);
 
 export default router;

@@ -1,9 +1,11 @@
 import type { Collection } from "mongodb";
+import type { ObjectId } from "mongodb";
 import { getDatabase } from "../../config/db.js";
 
 export type DonationStatus = "pending" | "inprogress" | "done" | "canceled";
 
 export interface DonationRequest {
+  _id?: ObjectId;
   requesterName: string;
   requesterEmail: string;
   recipientName: string;
