@@ -15,6 +15,7 @@ export const env = {
   mongoUri: process.env.MONGODB_URI?.trim() || undefined,
   mongoDatabase: process.env.MONGODB_DB?.trim() || undefined,
   jwtSecret: process.env.JWT_SECRET?.trim() || undefined,
+  stripeSecret: process.env.STRIPE_SECRET_KEY?.trim() || undefined,
   clientOrigins:
     process.env.NODE_ENV === "production"
       ? configuredOrigins

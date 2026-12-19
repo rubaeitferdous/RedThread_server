@@ -10,6 +10,7 @@ Live URL: [https://redthread-server-rubaeitferdous.vercel.app](https://redthread
 - MongoDB driver connection pool, validated port/origin configuration, and indexes for users, requests, and funds.
 - Modular user, donation request, and funding models, services, controllers, and route entry points.
 - Bearer JWT verification, database-backed role and active-account middleware, and registration profile sync.
+- Authenticated funding history, Stripe Checkout session creation, and verified funding recording.
 - Dependencies ready for JWT auth, input validation, Stripe funding, and user password hashing.
 
 The three resource routers intentionally return `501` until their authenticated feature endpoints are implemented in later stages.
@@ -31,6 +32,10 @@ npm run dev
 The API listens at [http://localhost:4000](http://localhost:4000). `GET /health` verifies MongoDB connectivity and ensures the initial indexes. Production health endpoint: [https://redthread-server-rubaeitferdous.vercel.app/health](https://redthread-server-rubaeitferdous.vercel.app/health).
 
 The client-side Next.js server validates Better Auth sessions and signs short-lived API JWTs with the shared `JWT_SECRET`; this API verifies those Bearer tokens. `verifyRole` reloads the persisted user role, and `verifyActive` rejects blocked/missing users for active-only operations.
+
+## Stripe test mode
+
+Set `STRIPE_SECRET_KEY` to a Stripe test secret key in the server environment. Add the client live/local origin to `CLIENT_ORIGIN`. Test card: `4242 4242 4242 4242`, with a future expiry, any three-digit CVC, and any postal code.
 
 ## Packages
 

@@ -1,7 +1,10 @@
 import { Router } from "express";
-import { fundingModuleNotReady } from "./funding.controller.js";
+import { createCheckout, getFunds, recordCheckout } from "./funding.controller.js";
+import { verifyJWT } from "../../middleware/verifyJWT.js";
 
 const router = Router();
-router.use(fundingModuleNotReady);
+router.get("/", verifyJWT, getFunds);
+router.post("/create-checkout-session", verifyJWT, createCheckout);
+router.post("/record", verifyJWT, recordCheckout);
 
 export default router;
