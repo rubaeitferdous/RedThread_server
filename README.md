@@ -2,7 +2,7 @@
 
 REST API for the Red Thread blood donation platform. This repository is maintained separately from the client.
 
-Live URL: pending deployment.
+Live URL: [https://redthread-server-rubaeitferdous.vercel.app](https://redthread-server-rubaeitferdous.vercel.app).
 
 ## Key features
 
@@ -24,7 +24,7 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-The API listens at [http://localhost:4000](http://localhost:4000). `GET /health` reports service configuration. Replace the live URL above after deployment.
+The API listens at [http://localhost:4000](http://localhost:4000). `GET /health` reports service configuration. Production health endpoint: [https://redthread-server-rubaeitferdous.vercel.app/health](https://redthread-server-rubaeitferdous.vercel.app/health).
 
 ## Packages
 
