@@ -88,7 +88,7 @@ export async function donateToRequest(id: string, donorName: string, donorEmail:
   if (!ObjectId.isValid(id)) return null;
   const requests = await donationRequestsCollection();
   const result = await requests.findOneAndUpdate(
-    { _id: new ObjectId(id), donationStatus: "pending" },
+    { _id: new ObjectId(id), donationStatus: "pending", requesterEmail: { $ne: donorEmail.toLowerCase() } },
     { $set: { donationStatus: "inprogress", donorName, donorEmail: donorEmail.toLowerCase() } },
     { returnDocument: "after" },
   );

@@ -13,7 +13,6 @@ Live URL: [https://redthread-server-rubaeitferdous.vercel.app](https://redthread
 - Authenticated funding history, Stripe Checkout session creation, and verified funding recording.
 - Dependencies ready for JWT auth, input validation, Stripe funding, and user password hashing.
 
-The three resource routers intentionally return `501` until their authenticated feature endpoints are implemented in later stages.
 
 ## Roles planned for the API
 
@@ -35,7 +34,7 @@ The client-side Next.js server validates Better Auth sessions and signs short-li
 
 ## Stripe test mode
 
-Set `STRIPE_SECRET_KEY` to a Stripe test secret key in the server environment. Add the client live/local origin to `CLIENT_ORIGIN`. Test card: `4242 4242 4242 4242`, with a future expiry, any three-digit CVC, and any postal code.
+Set `STRIPE_SECRET_KEY` to a Stripe test secret key in the server environment. Add the client live/local origin to `CLIENT_ORIGIN`. Checkout records USD test funding. Test card: `4242 4242 4242 4242`, with a future expiry, any three-digit CVC, and any postal code.
 
 ## Packages
 

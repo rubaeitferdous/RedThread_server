@@ -5,9 +5,6 @@ import { env } from "../../config/env.js";
 import { usersCollection } from "../user/user.model.js";
 import { findFunds, saveFund } from "./funding.service.js";
 
-export function fundingModuleNotReady(_request: Request, response: Response): void {
-  response.status(501).json({ message: "Funding endpoints are not implemented yet" });
-}
 
 export async function getFunds(request: Request, response: Response): Promise<void> {
   const page = Number.parseInt(typeof request.query.page === "string" ? request.query.page : "1", 10);
@@ -49,7 +46,7 @@ export async function createCheckout(request: Request, response: Response): Prom
       line_items: [{
         quantity: 1,
         price_data: {
-          currency: "bdt",
+          currency: "usd",
           unit_amount: parsed.data.amount * 100,
           product_data: { name: "Red Thread community funding" },
         },

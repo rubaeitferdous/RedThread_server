@@ -188,6 +188,3 @@ export async function searchDonors(request: Request, response: Response): Promis
   }
 }
 
-export function userModuleNotReady(_request: Request, response: Response): void {
-  response.status(501).json({ message: "User endpoints are not implemented yet" });
-}
