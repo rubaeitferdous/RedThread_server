@@ -16,6 +16,8 @@ export const env = {
   mongoDatabase: process.env.MONGODB_DB?.trim() || undefined,
   jwtSecret: process.env.JWT_SECRET?.trim() || undefined,
   stripeSecret: process.env.STRIPE_SECRET_KEY?.trim() || undefined,
+  geminiApiKey: process.env.GEMINI_API_KEY?.trim() || undefined,
+  geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash",
   clientOrigins:
     process.env.NODE_ENV === "production"
       ? configuredOrigins

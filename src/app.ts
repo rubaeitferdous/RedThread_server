@@ -13,6 +13,7 @@ import { verifyRole } from "./middleware/verifyRole.js";
 import { usersCollection } from "./modules/user/user.model.js";
 import { donationRequestsCollection } from "./modules/donationRequest/donationRequest.model.js";
 import { fundsCollection } from "./modules/funding/funding.model.js";
+import chatbotRouter from "./modules/chatbot/chatbot.route.js";
 
 const app = express();
 
@@ -57,6 +58,7 @@ app.get("/stats", verifyJWT, verifyRole("admin", "volunteer"), async (_request, 
 app.use("/users", userRouter);
 app.use("/donation-requests", donationRequestRouter);
 app.use("/funds", fundingRouter);
+app.use("/chatbot", chatbotRouter);
 
 app.use((_request, response) => {
   response.status(404).json({ message: "Route not found" });

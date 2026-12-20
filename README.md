@@ -32,6 +32,8 @@ The API listens at [http://localhost:4000](http://localhost:4000). `GET /health`
 
 The client-side Next.js server validates Better Auth sessions and signs short-lived API JWTs with the shared `JWT_SECRET`; this API verifies those Bearer tokens. `verifyRole` reloads the persisted user role, and `verifyActive` rejects blocked/missing users for active-only operations.
 
+The public `POST /chatbot` endpoint uses Gemini to answer blood-donation questions. Configure `GEMINI_API_KEY` and optionally `GEMINI_MODEL` on the server only. Requests are limited to 15 per IP per 10 minutes, retain at most 10 messages, and cap each message at 1,200 characters.
+
 ## Stripe test mode
 
 Set `STRIPE_SECRET_KEY` to a Stripe test secret key in the server environment. Add the client live/local origin to `CLIENT_ORIGIN`. Checkout records USD test funding. Test card: `4242 4242 4242 4242`, with a future expiry, any three-digit CVC, and any postal code.
