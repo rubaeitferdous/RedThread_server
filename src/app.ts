@@ -12,6 +12,7 @@ import { verifyJWT } from "./middleware/verifyJWT.js";
 import { verifyRole } from "./middleware/verifyRole.js";
 import { usersCollection } from "./modules/user/user.model.js";
 import { donationRequestsCollection } from "./modules/donationRequest/donationRequest.model.js";
+import { getRequestActivity } from "./modules/donationRequest/donationRequest.service.js";
 import { fundsCollection } from "./modules/funding/funding.model.js";
 import chatbotRouter from "./modules/chatbot/chatbot.route.js";
 
@@ -38,20 +39,36 @@ app.get("/health", (_request, response) => {
 
 app.get("/stats", verifyJWT, verifyRole("admin", "volunteer"), async (_request, response) => {
   try {
-    const [totalUsers, totalRequests, funding] = await Promise.all([
+    const [totalUsers, totalRequests, funding, statusRows] = await Promise.all([
       (await usersCollection()).countDocuments({ role: "donor" }),
       (await donationRequestsCollection()).countDocuments(),
       (await fundsCollection()).aggregate<{ total: number }>([
         { $group: { _id: null, total: { $sum: "$amount" } } },
       ]).toArray(),
+      (await donationRequestsCollection()).aggregate<{ _id: string; count: number }>([
+        { $group: { _id: "$donationStatus", count: { $sum: 1 } } },
+      ]).toArray(),
     ]);
+    const requestStatuses = { pending: 0, inprogress: 0, done: 0, canceled: 0 };
+    for (const row of statusRows) {
+      if (row._id in requestStatuses) requestStatuses[row._id as keyof typeof requestStatuses] = row.count;
+    }
     response.json({
       totalUsers,
       totalFunding: funding[0]?.total ?? 0,
       totalRequests,
+      requestStatuses,
     });
   } catch (error) {
     response.status(500).json({ message: "Could not load platform statistics" });
+  }
+});
+
+app.get("/stats/request-activity", verifyJWT, verifyRole("admin", "volunteer"), async (_request, response) => {
+  try {
+    response.json(await getRequestActivity());
+  } catch (error) {
+    response.status(500).json({ message: "Could not load request activity" });
   }
 });
 

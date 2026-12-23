@@ -82,6 +82,7 @@ Roles and active status are read from the API database on each protected request
 | GET | `/` | Public | API info |
 | GET | `/health` | Public | Database check and index setup |
 | GET | `/stats` | Admin, Volunteer | Total donors, requests and funding |
+| GET | `/stats/request-activity` | Admin, Volunteer | Request counts by day (7 days), week (8 weeks), and month (12 months) |
 | POST | `/chatbot` | Public | Ask the assistant |
  
 ### Users

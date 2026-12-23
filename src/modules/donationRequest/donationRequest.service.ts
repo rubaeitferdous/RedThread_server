@@ -52,6 +52,64 @@ export async function findPublicPendingRequests() {
   return requests.find({ donationStatus: "pending" }).sort({ createdAt: -1 }).toArray();
 }
 
+export type RequestActivityPeriod = "daily" | "weekly" | "monthly";
+export type RequestActivityPoint = { period: string; count: number };
+
+export async function getRequestActivity(): Promise<Record<RequestActivityPeriod, RequestActivityPoint[]>> {
+  const requests = await donationRequestsCollection();
+  const now = new Date();
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const daysSinceMonday = (today.getUTCDay() + 6) % 7;
+  const thisMonday = new Date(today);
+  thisMonday.setUTCDate(today.getUTCDate() - daysSinceMonday);
+  const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
+
+  async function aggregate(unit: "day" | "week" | "month", start: Date, startOfWeek?: "monday") {
+    const rows = await requests.aggregate<{ _id: Date; count: number }>([
+      { $match: { createdAt: { $type: "date", $gte: start } } },
+      {
+        $group: {
+          _id: { $dateTrunc: { date: "$createdAt", unit, timezone: "UTC", ...(startOfWeek ? { startOfWeek } : {}) } },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]).toArray();
+    return new Map(rows.map((row) => [new Date(row._id).toISOString().slice(0, 10), row.count]));
+  }
+
+  const dailyStart = new Date(today);
+  dailyStart.setUTCDate(today.getUTCDate() - 6);
+  const weeklyStart = new Date(thisMonday);
+  weeklyStart.setUTCDate(thisMonday.getUTCDate() - 7 * 7);
+  const monthlyStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 11, 1));
+  const [dailyCounts, weeklyCounts, monthlyCounts] = await Promise.all([
+    aggregate("day", dailyStart),
+    aggregate("week", weeklyStart, "monday"),
+    aggregate("month", monthlyStart),
+  ]);
+
+  return {
+    daily: Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(dailyStart);
+      date.setUTCDate(dailyStart.getUTCDate() + index);
+      const period = date.toISOString().slice(0, 10);
+      return { period, count: dailyCounts.get(period) ?? 0 };
+    }),
+    weekly: Array.from({ length: 8 }, (_, index) => {
+      const date = new Date(weeklyStart);
+      date.setUTCDate(weeklyStart.getUTCDate() + index * 7);
+      const period = date.toISOString().slice(0, 10);
+      return { period, count: weeklyCounts.get(period) ?? 0 };
+    }),
+    monthly: Array.from({ length: 12 }, (_, index) => {
+      const date = new Date(Date.UTC(monthlyStart.getUTCFullYear(), monthlyStart.getUTCMonth() + index, 1));
+      const period = date.toISOString().slice(0, 10);
+      return { period, count: monthlyCounts.get(period) ?? 0 };
+    }),
+  };
+}
+
 export async function findRequestById(id: string) {
   if (!ObjectId.isValid(id)) return null;
   return (await donationRequestsCollection()).findOne({ _id: new ObjectId(id) });
