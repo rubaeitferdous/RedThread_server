@@ -69,7 +69,7 @@ The client signs a 15-minute JWT (issuer `red-thread-client`) after validating t
 Authorization: Bearer <token>
 ```
  
-Roles are read from the database on each role-protected request, not trusted from the token.
+Roles and active status are read from the API database on each protected request, not trusted from the token. Admin role and status changes are also mirrored to Better Auth's `user` collection so client-side dashboards and API authorization stay in sync. The first admin must still be configured in both user collections manually.
  
 ## API reference
  

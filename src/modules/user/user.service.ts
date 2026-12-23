@@ -1,5 +1,6 @@
 import { usersCollection } from "./user.model.js";
 import type { User } from "./user.model.js";
+import { getDatabase } from "../../config/db.js";
 
 export async function ensureUserIndexes(): Promise<void> {
   await (await usersCollection()).createIndex({ email: 1 }, { unique: true });
@@ -86,21 +87,35 @@ export async function findUsers(status?: "active" | "blocked", page = 1, limit =
 export async function updateUserStatus(id: string, status: "active" | "blocked") {
   const { ObjectId } = await import("mongodb");
   if (!ObjectId.isValid(id)) return null;
-  return (await usersCollection()).findOneAndUpdate(
+  const user = await (await usersCollection()).findOneAndUpdate(
     { _id: new ObjectId(id) },
     { $set: { status } },
     { returnDocument: "after" },
   );
+  if (user) {
+    await (await getDatabase()).collection("user").updateOne(
+      { email: user.email },
+      { $set: { status } },
+    );
+  }
+  return user;
 }
 
 export async function updateUserRole(id: string, role: "donor" | "volunteer" | "admin") {
   const { ObjectId } = await import("mongodb");
   if (!ObjectId.isValid(id)) return null;
-  return (await usersCollection()).findOneAndUpdate(
+  const user = await (await usersCollection()).findOneAndUpdate(
     { _id: new ObjectId(id) },
     { $set: { role } },
     { returnDocument: "after" },
   );
+  if (user) {
+    await (await getDatabase()).collection("user").updateOne(
+      { email: user.email },
+      { $set: { role } },
+    );
+  }
+  return user;
 }
 
 export async function searchActiveDonors(bloodGroup?: string, district?: string, upazila?: string) {
