@@ -6,11 +6,11 @@ export async function ensureFundingIndexes(): Promise<void> {
   await (await fundsCollection()).createIndex({ fundingDate: -1 });
 }
 
-export async function findFunds(page = 1, limit = 10) {
+export async function findFunds(email: string, page = 1, limit = 10) {
   const funds = await fundsCollection();
   const safeLimit = Math.min(Math.max(limit, 1), 50);
   const safePage = Math.max(page, 1);
-  const filter = {};
+  const filter = { email: email.toLowerCase() };
   const [items, total] = await Promise.all([
     funds.find(filter).sort({ fundingDate: -1 }).skip((safePage - 1) * safeLimit).limit(safeLimit).toArray(),
     funds.countDocuments(filter),

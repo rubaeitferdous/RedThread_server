@@ -7,10 +7,14 @@ import { findFunds, saveFund } from "./funding.service.js";
 
 
 export async function getFunds(request: Request, response: Response): Promise<void> {
+  if (!request.auth) {
+    response.status(401).json({ message: "Authentication required" });
+    return;
+  }
   const page = Number.parseInt(typeof request.query.page === "string" ? request.query.page : "1", 10);
   const limit = Number.parseInt(typeof request.query.limit === "string" ? request.query.limit : "10", 10);
   try {
-    response.json(await findFunds(page, limit));
+    response.json(await findFunds(request.auth.email, page, limit));
   } catch (error) {
     response.status(500).json({ message: "Could not load funding history" });
   }
@@ -51,7 +55,7 @@ export async function createCheckout(request: Request, response: Response): Prom
           product_data: { name: "Red Thread community funding" },
         },
       }],
-      metadata: { userEmail: user.email, userName: user.name },
+      metadata: { userId: user._id.toString(), userEmail: user.email, userName: user.name },
     });
     response.json({ url: session.url });
   } catch (error) {
@@ -86,11 +90,18 @@ export async function recordCheckout(request: Request, response: Response): Prom
       return;
     }
     const amount = (session.amount_total ?? 0) / 100;
+    if (!session.currency) {
+      response.status(409).json({ message: "Funding currency is missing from the completed session" });
+      return;
+    }
     const created = await saveFund({
+      userId: session.metadata?.userId || request.auth.userId,
       name: session.metadata?.userName || "Red Thread donor",
       email: userEmail,
       amount,
       transactionId: session.id,
+      currency: session.currency,
+      provider: "stripe",
       fundingDate: new Date(),
     });
     response.status(created ? 201 : 200).json({ ok: true, transactionId: session.id, amount });

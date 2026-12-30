@@ -15,6 +15,7 @@ import { donationRequestsCollection } from "./modules/donationRequest/donationRe
 import { getRequestActivity } from "./modules/donationRequest/donationRequest.service.js";
 import { fundsCollection } from "./modules/funding/funding.model.js";
 import chatbotRouter from "./modules/chatbot/chatbot.route.js";
+import contactRouter, { ensureContactIndexes } from "./modules/contact/contact.route.js";
 
 const app = express();
 
@@ -31,6 +32,7 @@ app.get("/health", (_request, response) => {
     ensureUserIndexes(),
     ensureDonationRequestIndexes(),
     ensureFundingIndexes(),
+    ensureContactIndexes(),
   ]).then(
     () => response.json({ ok: true, database: "connected" }),
     () => response.status(503).json({ ok: false, database: "unavailable" }),
@@ -76,6 +78,7 @@ app.use("/users", userRouter);
 app.use("/donation-requests", donationRequestRouter);
 app.use("/funds", fundingRouter);
 app.use("/chatbot", chatbotRouter);
+app.use("/contact", contactRouter);
 
 app.use((_request, response) => {
   response.status(404).json({ message: "Route not found" });

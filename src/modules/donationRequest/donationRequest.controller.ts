@@ -23,8 +23,13 @@ const createSchema = z.object({
   hospitalName: z.string().trim().min(1).max(150),
   fullAddress: z.string().trim().min(1).max(300),
   bloodGroup: z.enum(bloodGroups),
-  donationDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  donationTime: z.string().regex(/^\d{2}:\d{2}$/),
+  donationDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+    const date = new Date(`${value}T00:00:00Z`);
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value && date >= today;
+  }, "Donation date must be today or later"),
+  donationTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
   requestMessage: z.string().trim().min(1).max(2000),
 });
 
@@ -50,6 +55,7 @@ export async function createRequest(request: Request, response: Response): Promi
       return;
     }
     const created = await createDonationRequest({
+      requesterId: user._id.toString(),
       requesterName: user.name,
       requesterEmail: user.email,
       ...parsed.data,
@@ -233,7 +239,7 @@ export async function donateRequest(request: Request, response: Response): Promi
       response.status(403).json({ message: "Blocked accounts cannot donate" });
       return;
     }
-    const result = await donateToRequest(request.params.id, donor.name, donor.email);
+    const result = await donateToRequest(request.params.id, donor._id.toString(), donor.name, donor.email);
     if (!result) {
       response.status(409).json({ message: "Donation request is no longer pending" });
       return;

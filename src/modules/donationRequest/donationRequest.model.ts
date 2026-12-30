@@ -6,6 +6,7 @@ export type DonationStatus = "pending" | "inprogress" | "done" | "canceled";
 
 export interface DonationRequest {
   _id?: ObjectId;
+  requesterId?: string;
   requesterName: string;
   requesterEmail: string;
   recipientName: string;
@@ -18,9 +19,11 @@ export interface DonationRequest {
   donationTime: string;
   requestMessage: string;
   donationStatus: DonationStatus;
+  donorId?: string;
   donorName?: string;
   donorEmail?: string;
   createdAt: Date;
+  updatedAt?: Date;
 }
 
 export async function donationRequestsCollection(): Promise<Collection<DonationRequest>> {

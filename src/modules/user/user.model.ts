@@ -17,5 +17,7 @@ export interface User {
 }
 
 export async function usersCollection(): Promise<Collection<User>> {
-  return (await getDatabase()).collection<User>("users");
+  // Better Auth owns the identity document in `user`; the API extends that
+  // same document with profile, role, and status fields.
+  return (await getDatabase()).collection<User>("user");
 }

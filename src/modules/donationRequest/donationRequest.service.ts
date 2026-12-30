@@ -3,15 +3,16 @@ import type { DonationRequest, DonationStatus } from "./donationRequest.model.js
 import { ObjectId } from "mongodb";
 
 export async function ensureDonationRequestIndexes(): Promise<void> {
-  await (await donationRequestsCollection()).createIndex({ requesterEmail: 1, createdAt: -1 });
+  await (await donationRequestsCollection()).createIndex({ requesterId: 1, createdAt: -1 });
   await (await donationRequestsCollection()).createIndex({ donationStatus: 1, createdAt: -1 });
 }
 
-export type CreateDonationRequest = Omit<DonationRequest, "_id" | "donationStatus" | "donorName" | "donorEmail" | "createdAt">;
+export type CreateDonationRequest = Omit<DonationRequest, "_id" | "donationStatus" | "donorId" | "donorName" | "donorEmail" | "createdAt" | "updatedAt">;
 
 export async function createDonationRequest(profile: CreateDonationRequest): Promise<DonationRequest & { _id: ObjectId }> {
   const requests = await donationRequestsCollection();
-  const request: DonationRequest = { ...profile, donationStatus: "pending", createdAt: new Date() };
+  const now = new Date();
+  const request: DonationRequest = { ...profile, donationStatus: "pending", createdAt: now, updatedAt: now };
   const result = await requests.insertOne(request);
   return { ...request, _id: result.insertedId };
 }
@@ -49,7 +50,23 @@ export async function findAllRequests(status?: string, page = 1, limit = 10) {
 
 export async function findPublicPendingRequests() {
   const requests = await donationRequestsCollection();
-  return requests.find({ donationStatus: "pending" }).sort({ createdAt: -1 }).toArray();
+  return requests.find(
+    { donationStatus: "pending" },
+    {
+      projection: {
+        requesterName: 1,
+        recipientName: 1,
+        recipientDistrict: 1,
+        recipientUpazila: 1,
+        hospitalName: 1,
+        bloodGroup: 1,
+        donationDate: 1,
+        donationTime: 1,
+        donationStatus: 1,
+        createdAt: 1,
+      },
+    },
+  ).sort({ createdAt: -1 }).toArray();
 }
 
 export type RequestActivityPeriod = "daily" | "weekly" | "monthly";
@@ -119,15 +136,22 @@ export async function updateOwnedRequest(id: string, email: string, profile: Par
   if (!ObjectId.isValid(id)) return null;
   const requests = await donationRequestsCollection();
   const filter: Record<string, unknown> = { _id: new ObjectId(id) };
-  if (!admin) filter.requesterEmail = email.toLowerCase();
-  return requests.findOneAndUpdate(filter, { $set: profile }, { returnDocument: "after" });
+  if (admin) filter.donationStatus = { $in: ["pending", "inprogress"] };
+  else {
+    filter.requesterEmail = email.toLowerCase();
+    filter.donationStatus = "pending";
+  }
+  return requests.findOneAndUpdate(filter, { $set: { ...profile, updatedAt: new Date() } }, { returnDocument: "after" });
 }
 
 export async function deleteOwnedRequest(id: string, email: string, admin: boolean) {
   if (!ObjectId.isValid(id)) return false;
   const requests = await donationRequestsCollection();
   const filter: Record<string, unknown> = { _id: new ObjectId(id) };
-  if (!admin) filter.requesterEmail = email.toLowerCase();
+  if (!admin) {
+    filter.requesterEmail = email.toLowerCase();
+    filter.donationStatus = { $in: ["pending", "done", "canceled"] };
+  }
   return (await requests.deleteOne(filter)).deletedCount === 1;
 }
 
@@ -135,19 +159,27 @@ export async function updateRequestStatus(id: string, email: string, status: Don
   if (!ObjectId.isValid(id)) return null;
   const requests = await donationRequestsCollection();
   const filter: Record<string, unknown> = { _id: new ObjectId(id) };
+  const allowedFrom: DonationStatus[] = status === "canceled"
+    ? ["pending", "inprogress"]
+    : status === "done"
+      ? ["inprogress"]
+      : [];
+  if (!allowedFrom.length) return null;
+  filter.donationStatus = { $in: allowedFrom };
   if (role === "donor") filter.requesterEmail = email.toLowerCase();
-  const request = await requests.findOne(filter);
-  if (!request) return null;
-  if (role === "donor" && !(request.donationStatus === "inprogress" && (status === "done" || status === "canceled"))) return null;
-  return requests.findOneAndUpdate(filter, { $set: { donationStatus: status } }, { returnDocument: "after" });
+  return requests.findOneAndUpdate(
+    filter,
+    { $set: { donationStatus: status, updatedAt: new Date() } },
+    { returnDocument: "after" },
+  );
 }
 
-export async function donateToRequest(id: string, donorName: string, donorEmail: string) {
+export async function donateToRequest(id: string, donorId: string, donorName: string, donorEmail: string) {
   if (!ObjectId.isValid(id)) return null;
   const requests = await donationRequestsCollection();
   const result = await requests.findOneAndUpdate(
     { _id: new ObjectId(id), donationStatus: "pending", requesterEmail: { $ne: donorEmail.toLowerCase() } },
-    { $set: { donationStatus: "inprogress", donorName, donorEmail: donorEmail.toLowerCase() } },
+    { $set: { donationStatus: "inprogress", donorId, donorName, donorEmail: donorEmail.toLowerCase(), updatedAt: new Date() } },
     { returnDocument: "after" },
   );
   return result;

@@ -2,8 +2,10 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import {
   findOwnProfile,
+  findUserById,
   findUserRole,
   findUsers,
+  hasAnotherActiveAdmin,
   saveRegisteredUser,
   updateOwnProfile,
   updateUserRole,
@@ -128,7 +130,7 @@ export async function getAllUsers(request: Request, response: Response): Promise
 }
 
 export async function setUserStatus(request: Request, response: Response): Promise<void> {
-  if (typeof request.params.id !== "string") {
+  if (typeof request.params.id !== "string" || !request.auth) {
     response.status(400).json({ message: "Invalid user ID" });
     return;
   }
@@ -138,6 +140,19 @@ export async function setUserStatus(request: Request, response: Response): Promi
     return;
   }
   try {
+    const target = await findUserById(request.params.id);
+    if (!target) {
+      response.status(404).json({ message: "User not found" });
+      return;
+    }
+    if (target.email === request.auth.email && parsed.data.status === "blocked") {
+      response.status(403).json({ message: "You cannot block your own admin account" });
+      return;
+    }
+    if (target.role === "admin" && parsed.data.status === "blocked" && !(await hasAnotherActiveAdmin(request.params.id))) {
+      response.status(409).json({ message: "At least one active admin must remain" });
+      return;
+    }
     const user = await updateUserStatus(request.params.id, parsed.data.status);
     if (!user) {
       response.status(404).json({ message: "User not found" });
@@ -150,7 +165,7 @@ export async function setUserStatus(request: Request, response: Response): Promi
 }
 
 export async function setUserRole(request: Request, response: Response): Promise<void> {
-  if (typeof request.params.id !== "string") {
+  if (typeof request.params.id !== "string" || !request.auth) {
     response.status(400).json({ message: "Invalid user ID" });
     return;
   }
@@ -160,6 +175,19 @@ export async function setUserRole(request: Request, response: Response): Promise
     return;
   }
   try {
+    const target = await findUserById(request.params.id);
+    if (!target) {
+      response.status(404).json({ message: "User not found" });
+      return;
+    }
+    if (target.email === request.auth.email && parsed.data.role !== "admin") {
+      response.status(403).json({ message: "You cannot demote your own admin account" });
+      return;
+    }
+    if (target.role === "admin" && parsed.data.role !== "admin" && !(await hasAnotherActiveAdmin(request.params.id))) {
+      response.status(409).json({ message: "At least one active admin must remain" });
+      return;
+    }
     const user = await updateUserRole(request.params.id, parsed.data.role);
     if (!user) {
       response.status(404).json({ message: "User not found" });

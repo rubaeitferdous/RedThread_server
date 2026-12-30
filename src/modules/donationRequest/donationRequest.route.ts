@@ -22,9 +22,9 @@ router.post("/", verifyJWT, verifyActive, verifyRole("donor", "admin"), createRe
 router.get("/recent", verifyJWT, verifyRole("donor", "admin"), getRecentRequests);
 router.get("/my", verifyJWT, verifyRole("donor", "admin"), getMyRequests);
 router.get("/:id", verifyJWT, getRequest);
-router.patch("/:id/status", verifyJWT, verifyRole("donor", "volunteer", "admin"), changeRequestStatus);
+router.patch("/:id/status", verifyJWT, verifyActive, verifyRole("donor", "volunteer", "admin"), changeRequestStatus);
 router.patch("/:id/donate", verifyJWT, verifyActive, donateRequest);
-router.patch("/:id", verifyJWT, verifyRole("donor", "admin"), updateRequest);
-router.delete("/:id", verifyJWT, verifyRole("donor", "admin"), deleteRequest);
+router.patch("/:id", verifyJWT, verifyActive, verifyRole("donor", "admin"), updateRequest);
+router.delete("/:id", verifyJWT, verifyActive, verifyRole("donor", "admin"), deleteRequest);
 
 export default router;

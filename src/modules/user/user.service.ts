@@ -1,9 +1,9 @@
 import { usersCollection } from "./user.model.js";
 import type { User } from "./user.model.js";
-import { getDatabase } from "../../config/db.js";
 
 export async function ensureUserIndexes(): Promise<void> {
   await (await usersCollection()).createIndex({ email: 1 }, { unique: true });
+  await (await usersCollection()).createIndex({ bloodGroup: 1, district: 1, upazila: 1, status: 1 });
 }
 
 export type RegisterUserProfile = Pick<User, "email" | "name" | "avatar" | "bloodGroup" | "district" | "upazila">;
@@ -84,6 +84,22 @@ export async function findUsers(status?: "active" | "blocked", page = 1, limit =
   return { items, total, page: safePage, limit: safeLimit, pages: Math.max(1, Math.ceil(total / safeLimit)) };
 }
 
+export async function findUserById(id: string) {
+  const { ObjectId } = await import("mongodb");
+  if (!ObjectId.isValid(id)) return null;
+  return (await usersCollection()).findOne({ _id: new ObjectId(id) });
+}
+
+export async function hasAnotherActiveAdmin(excludedId: string): Promise<boolean> {
+  const { ObjectId } = await import("mongodb");
+  if (!ObjectId.isValid(excludedId)) return false;
+  return (await usersCollection()).countDocuments({
+    _id: { $ne: new ObjectId(excludedId) },
+    role: "admin",
+    status: "active",
+  }).then((count) => count > 0);
+}
+
 export async function updateUserStatus(id: string, status: "active" | "blocked") {
   const { ObjectId } = await import("mongodb");
   if (!ObjectId.isValid(id)) return null;
@@ -92,12 +108,6 @@ export async function updateUserStatus(id: string, status: "active" | "blocked")
     { $set: { status } },
     { returnDocument: "after" },
   );
-  if (user) {
-    await (await getDatabase()).collection("user").updateOne(
-      { email: user.email },
-      { $set: { status } },
-    );
-  }
   return user;
 }
 
@@ -109,12 +119,6 @@ export async function updateUserRole(id: string, role: "donor" | "volunteer" | "
     { $set: { role } },
     { returnDocument: "after" },
   );
-  if (user) {
-    await (await getDatabase()).collection("user").updateOne(
-      { email: user.email },
-      { $set: { role } },
-    );
-  }
   return user;
 }
 
@@ -131,7 +135,6 @@ export async function searchActiveDonors(bloodGroup?: string, district?: string,
   return users.find(filter, {
     projection: {
       name: 1,
-      email: 1,
       avatar: 1,
       bloodGroup: 1,
       district: 1,
